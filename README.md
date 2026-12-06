@@ -1,0 +1,46 @@
+# TopdownLearn
+
+An Unreal Engine project with C++ and Blueprint content.
+
+## Requirements
+
+- Unreal Engine 5.7 installed (the version specified by `TopdownLearn.uproject`).
+- Visual Studio Code.
+- Visual Studio 2022 or Visual Studio Build Tools with the **Desktop development with C++** workload and a Windows SDK. Unreal uses these tools to compile the C++ module.
+
+## Open and run from VS Code
+
+1. Open this project folder in VS Code: **File > Open Folder...**, then select the folder containing `TopdownLearn.uproject`.
+2. Open **Terminal > New Terminal** and check that the terminal is PowerShell in the project folder.
+3. Set `$UE_ROOT` to the location of your Unreal Engine 5.7 installation. For example:
+
+   ```powershell
+   $UE_ROOT = "C:\Program Files\Epic Games\UE_5.7"
+   $UE_ROOT = "D:\UnrealEngine\UE_5.7"
+   ```
+
+4. Launch the Unreal Editor with the project:
+
+   ```powershell
+   & "$UE_ROOT\Engine\Binaries\Win64\UnrealEditor.exe" "$PWD\TopdownLearn.uproject"
+   ```
+
+   If the editor asks to compile missing modules, allow it. You can also build them from the terminal using the command below.
+5. In Unreal Editor, press **Play** to run the project. The configured editor startup map is `TopDown/Lvl_TopDown`.
+
+## Build from the VS Code terminal
+
+With `$UE_ROOT` set as above, build the Editor target from the project folder:
+
+```powershell
+& "$UE_ROOT\Engine\Build\BatchFiles\Build.bat" TopdownLearnEditor Win64 Development "-Project=$PWD\TopdownLearn.uproject" -WaitMutex
+```
+
+If you change C++ files and the generated Visual Studio project files are missing or stale, regenerate them from the `.uproject` file using Unreal's **Generate Visual Studio project files** option, then reopen the folder in VS Code.
+
+## Project layout
+
+- `TopdownLearn.uproject` — Unreal project settings and engine association.
+- `Source/` — C++ game and editor target definitions.
+- `Content/` — maps, Blueprints, assets, and variant content.
+- `Config/` — project and default map settings.
