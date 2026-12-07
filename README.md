@@ -4,7 +4,7 @@ An Unreal Engine project with C++ and Blueprint content.
 
 ## Requirements
 
-- Unreal Engine 5.7 installed (the version specified by `TopdownLearn.uproject`).
+- Unreal Engine 5.9 installed (the version specified by `TopdownLearn.uproject`).
 - Visual Studio Code.
 - Visual Studio 2022 or Visual Studio Build Tools with the **Desktop development with C++** workload and a Windows SDK. Unreal uses these tools to compile the C++ module.
 
@@ -12,11 +12,11 @@ An Unreal Engine project with C++ and Blueprint content.
 
 1. Open this project folder in VS Code: **File > Open Folder...**, then select the folder containing `TopdownLearn.uproject`.
 2. Open **Terminal > New Terminal** and check that the terminal is PowerShell in the project folder.
-3. Set `$UE_ROOT` to the location of your Unreal Engine 5.7 installation. For example:
+3. Set `$UE_ROOT` to the location of your Unreal Engine 5.9 installation. For example:
 
    ```powershell
-   $UE_ROOT = "C:\Program Files\Epic Games\UE_5.7"
-   $UE_ROOT = "D:\UnrealEngine\UE_5.7"
+   $UE_ROOT = "C:\Program Files\Epic Games\UE_5.9"
+   $UE_ROOT = "D:\UnrealEngine\UE_5.9"
    ```
 
 4. Launch the Unreal Editor with the project:
@@ -27,6 +27,8 @@ An Unreal Engine project with C++ and Blueprint content.
 
    If the editor asks to compile missing modules, allow it. You can also build them from the terminal using the command below.
 5. In Unreal Editor, press **Play** to run the project. The configured editor startup map is `TopDown/Lvl_TopDown`.
+
+Click or tap the green goal marker near a corner of the map. The character will walk to it and display the game complete screen on arrival.
 
 ## Build from the VS Code terminal
 

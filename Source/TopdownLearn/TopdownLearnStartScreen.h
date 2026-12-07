@@ -11,6 +11,7 @@ class UTopdownLearnStartScreen : public UUserWidget
 
 public:
 	void Show();
+	void ShowGameComplete();
 
 protected:
 	virtual void NativeOnInitialized() override;
@@ -21,4 +22,5 @@ protected:
 private:
 	FReply StartGame();
 	bool bPausedByStartScreen = false;
+	bool bGameComplete = false;
 };

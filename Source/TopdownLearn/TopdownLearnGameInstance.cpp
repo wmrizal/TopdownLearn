@@ -1,9 +1,35 @@
 #include "TopdownLearnGameInstance.h"
 
 #include "Engine/World.h"
+#include "Components/PrimitiveComponent.h"
+#include "Components/InputComponent.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "TimerManager.h"
 #include "TopdownLearn.h"
 #include "TopdownLearnStartScreen.h"
+
+namespace
+{
+	const FName CompletionPointTag(TEXT("GameCompletionPoint"));
+	constexpr float CompletionDistance = 180.0f;
+
+	void ConfigureCompletionPoint(AActor* Point)
+	{
+		UPrimitiveComponent* Component = Cast<UPrimitiveComponent>(Point->GetRootComponent());
+		if (!Component)
+		{
+			UE_LOG(LogTopdownLearn, Error, TEXT("Completion point '%s' has no primitive root component."), *Point->GetName());
+			return;
+		}
+
+		Component->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		Component->SetCollisionResponseToAllChannels(ECR_Ignore);
+		Component->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+		Component->SetCanEverAffectNavigation(false);
+	}
+}
 
 void UTopdownLearnGameInstance::Init()
 {
@@ -19,7 +45,7 @@ void UTopdownLearnGameInstance::Shutdown()
 
 void UTopdownLearnGameInstance::OnWorldInitialized(const FActorsInitializedParams& Params)
 {
-	if (!bStartScreenShown && Params.World && Params.World->GetGameInstance() == this && Params.World->IsGameWorld())
+	if (Params.World && Params.World->GetGameInstance() == this && Params.World->IsGameWorld())
 	{
 		Params.World->OnWorldBeginPlay.AddUObject(this, &UTopdownLearnGameInstance::ShowStartScreen);
 	}
@@ -27,15 +53,34 @@ void UTopdownLearnGameInstance::OnWorldInitialized(const FActorsInitializedParam
 
 void UTopdownLearnGameInstance::ShowStartScreen()
 {
-	if (bStartScreenShown)
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
-		return;
+		if (It->ActorHasTag(CompletionPointTag))
+		{
+			ConfigureCompletionPoint(*It);
+		}
 	}
 
 	APlayerController* PlayerController = GetFirstLocalPlayerController();
 	if (!PlayerController)
 	{
 		UE_LOG(LogTopdownLearn, Warning, TEXT("Cannot show the start screen: no local player controller."));
+		return;
+	}
+
+	CompletionInput = NewObject<UInputComponent>(PlayerController, TEXT("CompletionInput"));
+	if (!CompletionInput)
+	{
+		UE_LOG(LogTopdownLearn, Error, TEXT("Failed to create completion input component."));
+		return;
+	}
+	CompletionInput->RegisterComponent();
+	CompletionInput->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &UTopdownLearnGameInstance::SelectCompletionPointMouse).bConsumeInput = false;
+	CompletionInput->BindTouch(IE_Pressed, this, &UTopdownLearnGameInstance::SelectCompletionPointTouch).bConsumeInput = false;
+	PlayerController->PushInputComponent(CompletionInput);
+
+	if (bStartScreenShown)
+	{
 		return;
 	}
 
@@ -48,4 +93,79 @@ void UTopdownLearnGameInstance::ShowStartScreen()
 
 	bStartScreenShown = true;
 	StartScreen->Show();
+}
+
+void UTopdownLearnGameInstance::SelectCompletionPointMouse()
+{
+	SelectCompletionPoint(false);
+}
+
+void UTopdownLearnGameInstance::SelectCompletionPointTouch(ETouchIndex::Type FingerIndex, FVector Location)
+{
+	if (FingerIndex == ETouchIndex::Touch1)
+	{
+		SelectCompletionPoint(true);
+	}
+}
+
+void UTopdownLearnGameInstance::SelectCompletionPoint(bool bTouch)
+{
+	GetWorld()->GetTimerManager().ClearTimer(CompletionCheckTimer);
+	PendingCompletionPoint.Reset();
+	CompletionController.Reset();
+
+	APlayerController* PlayerController = GetFirstLocalPlayerController();
+	if (!PlayerController || !PlayerController->IsLocalPlayerController())
+	{
+		UE_LOG(LogTopdownLearn, Error, TEXT("Cannot select a completion point without a local player controller."));
+		return;
+	}
+
+	FHitResult Hit;
+	const bool bHit = bTouch
+		? PlayerController->GetHitResultUnderFinger(ETouchIndex::Touch1, ECC_Visibility, true, Hit)
+		: PlayerController->GetHitResultUnderCursor(ECC_Visibility, true, Hit);
+	AActor* Point = bHit ? Hit.GetActor() : nullptr;
+	if (!Point || !Point->ActorHasTag(CompletionPointTag))
+	{
+		return;
+	}
+
+	ConfigureCompletionPoint(Point);
+	PendingCompletionPoint = Point;
+	CompletionController = PlayerController;
+	GetWorld()->GetTimerManager().SetTimer(CompletionCheckTimer, this, &UTopdownLearnGameInstance::CheckCompletionPoint, 0.1f, true);
+}
+
+void UTopdownLearnGameInstance::CheckCompletionPoint()
+{
+	APlayerController* PlayerController = CompletionController.Get();
+	AActor* Point = PendingCompletionPoint.Get();
+	APawn* Pawn = PlayerController ? PlayerController->GetPawn() : nullptr;
+	if (!Point || !Pawn)
+	{
+		GetWorld()->GetTimerManager().ClearTimer(CompletionCheckTimer);
+		PendingCompletionPoint.Reset();
+		CompletionController.Reset();
+		return;
+	}
+
+	const FVector Offset = Point->GetActorLocation() - Pawn->GetActorLocation();
+	if (Offset.SizeSquared2D() > FMath::Square(CompletionDistance) || FMath::Abs(Offset.Z) > 150.0f)
+	{
+		return;
+	}
+
+	GetWorld()->GetTimerManager().ClearTimer(CompletionCheckTimer);
+	PendingCompletionPoint.Reset();
+	CompletionController.Reset();
+	UTopdownLearnStartScreen* CompleteScreen = CreateWidget<UTopdownLearnStartScreen>(PlayerController);
+	if (!CompleteScreen)
+	{
+		UE_LOG(LogTopdownLearn, Error, TEXT("Failed to create the game complete screen."));
+		return;
+	}
+
+	PlayerController->StopMovement();
+	CompleteScreen->ShowGameComplete();
 }

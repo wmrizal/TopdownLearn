@@ -2,9 +2,12 @@
 
 #include "CoreMinimal.h"
 #include "Engine/GameInstance.h"
+#include "InputCoreTypes.h"
 #include "TopdownLearnGameInstance.generated.h"
 
 struct FActorsInitializedParams;
+class APlayerController;
+class UInputComponent;
 
 UCLASS()
 class UTopdownLearnGameInstance : public UGameInstance
@@ -18,6 +21,15 @@ public:
 private:
 	void OnWorldInitialized(const FActorsInitializedParams& Params);
 	void ShowStartScreen();
+	void SelectCompletionPoint(bool bTouch);
+	void SelectCompletionPointMouse();
+	void SelectCompletionPointTouch(ETouchIndex::Type FingerIndex, FVector Location);
+	void CheckCompletionPoint();
 
 	bool bStartScreenShown = false;
+	UPROPERTY(Transient)
+	TObjectPtr<UInputComponent> CompletionInput;
+	TWeakObjectPtr<APlayerController> CompletionController;
+	TWeakObjectPtr<AActor> PendingCompletionPoint;
+	FTimerHandle CompletionCheckTimer;
 };

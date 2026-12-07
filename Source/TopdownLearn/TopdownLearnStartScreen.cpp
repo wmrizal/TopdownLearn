@@ -25,7 +25,7 @@ void UTopdownLearnStartScreen::NativeOnInitialized()
 	UVerticalBox* Content = WidgetTree->ConstructWidget<UVerticalBox>();
 	Background->SetContent(Content);
 
-	UTextBlock* Title = WidgetTree->ConstructWidget<UTextBlock>();
+	UTextBlock* Title = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("Title"));
 	Title->SetText(LOCTEXT("Title", "TOPDOWN LEARN"));
 	FSlateFontInfo TitleFont = Title->GetFont();
 	TitleFont.Size = 48;
@@ -33,8 +33,8 @@ void UTopdownLearnStartScreen::NativeOnInitialized()
 	Title->SetJustification(ETextJustify::Center);
 	Content->AddChildToVerticalBox(Title)->SetHorizontalAlignment(HAlign_Center);
 
-	UTextBlock* Prompt = WidgetTree->ConstructWidget<UTextBlock>();
-	Prompt->SetText(LOCTEXT("Prompt", "Press any button to start"));
+	UTextBlock* Prompt = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("Prompt"));
+	Prompt->SetText(LOCTEXT("Prompt", "Press any button to start\nClick or tap the green goal to finish"));
 	FSlateFontInfo PromptFont = Prompt->GetFont();
 	PromptFont.Size = 22;
 	Prompt->SetFont(PromptFont);
@@ -42,6 +42,22 @@ void UTopdownLearnStartScreen::NativeOnInitialized()
 	UVerticalBoxSlot* PromptSlot = Content->AddChildToVerticalBox(Prompt);
 	PromptSlot->SetHorizontalAlignment(HAlign_Center);
 	PromptSlot->SetPadding(FMargin(0.0f, 24.0f, 0.0f, 0.0f));
+}
+
+void UTopdownLearnStartScreen::ShowGameComplete()
+{
+	UTextBlock* Title = Cast<UTextBlock>(WidgetTree->FindWidget(TEXT("Title")));
+	UTextBlock* Prompt = Cast<UTextBlock>(WidgetTree->FindWidget(TEXT("Prompt")));
+	if (!Title || !Prompt)
+	{
+		UE_LOG(LogTopdownLearn, Error, TEXT("Cannot show the game complete screen: widgets are missing."));
+		return;
+	}
+
+	bGameComplete = true;
+	Title->SetText(LOCTEXT("CompleteTitle", "GAME COMPLETE"));
+	Prompt->SetText(LOCTEXT("CompletePrompt", "You reached the goal!"));
+	Show();
 }
 
 void UTopdownLearnStartScreen::Show()
@@ -85,6 +101,11 @@ FReply UTopdownLearnStartScreen::NativeOnTouchStarted(const FGeometry& Geometry,
 
 FReply UTopdownLearnStartScreen::StartGame()
 {
+	if (bGameComplete)
+	{
+		return FReply::Handled();
+	}
+
 	APlayerController* PlayerController = GetOwningPlayer();
 	if (!PlayerController)
 	{
