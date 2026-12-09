@@ -51,12 +51,58 @@ void ATopdownLearnCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// stub
+	Health = FMath::Clamp(Health, 0.0f, MaxHealth);
+	if (Health <= 0.0f)
+	{
+		Health = MaxHealth;
+	}
+
+	bIsDead = false;
+	BP_HealthChanged();
 }
 
 void ATopdownLearnCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
 
-	// stub
+}
+
+float ATopdownLearnCharacter::ApplyDamage(float DamageAmount)
+{
+	if (bIsDead || DamageAmount <= 0.0f)
+	{
+		return 0.0f;
+	}
+
+	const float DamageDealt = FMath::Min(Health, DamageAmount);
+	Health = FMath::Max(0.0f, Health - DamageAmount);
+	BP_HealthChanged();
+
+	if (Health <= 0.0f)
+	{
+		bIsDead = true;
+		BP_Died();
+	}
+
+	return DamageDealt;
+}
+
+void ATopdownLearnCharacter::Heal(float HealAmount)
+{
+	if (bIsDead || HealAmount <= 0.0f)
+	{
+		return;
+	}
+
+	const float PreviousHealth = Health;
+	Health = FMath::Clamp(Health + HealAmount, 0.0f, MaxHealth);
+	if (!FMath::IsNearlyEqual(PreviousHealth, Health))
+	{
+		BP_HealthChanged();
+	}
+}
+
+float ATopdownLearnCharacter::TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	return ApplyDamage(DamageAmount);
 }

@@ -29,6 +29,7 @@ An Unreal Engine project with C++ and Blueprint content.
 5. In Unreal Editor, press **Play** to run the project. The configured editor startup map is `TopDown/Lvl_TopDown`.
 
 Click or tap the green goal marker near a corner of the map. The character will walk to it and display the game complete screen on arrival.
+After five seconds on the complete screen, a quit prompt appears; press a key or button, click, tap, or scroll to quit.
 
 ## Build from the VS Code terminal
 

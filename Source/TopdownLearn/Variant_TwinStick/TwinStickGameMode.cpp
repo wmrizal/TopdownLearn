@@ -33,6 +33,16 @@ void ATwinStickGameMode::ItemUsed(int32 Value)
 	UIWidget->UpdateItems(Value);
 }
 
+void ATwinStickGameMode::HealthUpdate(float CurrentHealth, float MaximumHealth)
+{
+	if (!UIWidget)
+	{
+		CreateUI();
+	}
+
+	UIWidget->UpdateHealth(CurrentHealth, MaximumHealth);
+}
+
 void ATwinStickGameMode::ScoreUpdate(int32 Value)
 {
 	// multiply the base score by the combo multiplier and add it to the score

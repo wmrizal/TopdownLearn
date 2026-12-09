@@ -6,9 +6,16 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/PlatformTime.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "TopdownLearn.h"
 
 #define LOCTEXT_NAMESPACE "TopdownLearnStartScreen"
+
+namespace
+{
+	constexpr double CompletionQuitDelaySeconds = 5.0;
+}
 
 void UTopdownLearnStartScreen::NativeOnInitialized()
 {
@@ -56,8 +63,27 @@ void UTopdownLearnStartScreen::ShowGameComplete()
 
 	bGameComplete = true;
 	Title->SetText(LOCTEXT("CompleteTitle", "GAME COMPLETE"));
-	Prompt->SetText(LOCTEXT("CompletePrompt", "You reached the goal!"));
+	Prompt->SetText(LOCTEXT("CompleteMessage", "You reached the goal!"));
 	Show();
+	CompletionScreenShownAt = FPlatformTime::Seconds();
+}
+
+void UTopdownLearnStartScreen::NativeTick(const FGeometry& Geometry, float DeltaTime)
+{
+	Super::NativeTick(Geometry, DeltaTime);
+
+	if (bGameComplete && !bQuitPromptShown && FPlatformTime::Seconds() - CompletionScreenShownAt >= CompletionQuitDelaySeconds)
+	{
+		bQuitPromptShown = true;
+		if (UTextBlock* Prompt = Cast<UTextBlock>(WidgetTree->FindWidget(TEXT("Prompt"))))
+		{
+			Prompt->SetText(LOCTEXT("CompletePrompt", "You reached the goal!\nPress any button to quit"));
+		}
+		else
+		{
+			UE_LOG(LogTopdownLearn, Error, TEXT("Cannot show the quit prompt: prompt widget is missing."));
+		}
+	}
 }
 
 void UTopdownLearnStartScreen::Show()
@@ -86,6 +112,10 @@ void UTopdownLearnStartScreen::Show()
 
 FReply UTopdownLearnStartScreen::NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& KeyEvent)
 {
+	if (bGameComplete && KeyEvent.IsRepeat())
+	{
+		return FReply::Handled();
+	}
 	return StartGame();
 }
 
@@ -99,10 +129,27 @@ FReply UTopdownLearnStartScreen::NativeOnTouchStarted(const FGeometry& Geometry,
 	return StartGame();
 }
 
+FReply UTopdownLearnStartScreen::NativeOnMouseWheel(const FGeometry& Geometry, const FPointerEvent& MouseEvent)
+{
+	return bGameComplete ? StartGame() : Super::NativeOnMouseWheel(Geometry, MouseEvent);
+}
+
 FReply UTopdownLearnStartScreen::StartGame()
 {
 	if (bGameComplete)
 	{
+		if (FPlatformTime::Seconds() - CompletionScreenShownAt >= CompletionQuitDelaySeconds)
+		{
+			APlayerController* PlayerController = GetOwningPlayer();
+			if (PlayerController)
+			{
+				UKismetSystemLibrary::QuitGame(this, PlayerController, EQuitPreference::Quit, false);
+			}
+			else
+			{
+				UE_LOG(LogTopdownLearn, Error, TEXT("Cannot quit from the game complete screen without an owning player."));
+			}
+		}
 		return FReply::Handled();
 	}
 

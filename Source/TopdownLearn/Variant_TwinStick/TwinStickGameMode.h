@@ -72,6 +72,9 @@ public:
 	/** Called when an item has been used */
 	void ItemUsed(int32 Value);
 
+	/** Updates the health display */
+	void HealthUpdate(float CurrentHealth, float MaximumHealth);
+
 	/** Increments the score by the given value */
 	void ScoreUpdate(int32 Value);
 

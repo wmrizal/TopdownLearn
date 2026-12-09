@@ -125,6 +125,14 @@ public:
 	/** Constructor */
 	ATwinStickCharacter();
 
+	/** Maximum health */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Health", meta=(ClampMin=1))
+	float MaxHealth = 100.0f;
+
+	/** Current health */
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Health", meta=(ClampMin=0))
+	float Health = 100.0f;
+
 protected:
 
 	/** Gameplay Initialization */
@@ -191,11 +199,44 @@ public:
 	/** Applies collision impact to the player */
 	void HandleDamage(float Damage, const FVector& DamageDirection);
 
+	/** Returns the current health */
+	UFUNCTION(BlueprintPure, Category="Health")
+	float GetHealth() const { return Health; }
+
+	/** Returns the maximum health */
+	UFUNCTION(BlueprintPure, Category="Health")
+	float GetMaxHealth() const { return MaxHealth; }
+
+	/** Returns true while this character has health remaining */
+	UFUNCTION(BlueprintPure, Category="Health")
+	bool IsAlive() const { return Health > 0.0f && !bIsDead; }
+
+	/** Applies damage and returns the damage actually dealt */
+	UFUNCTION(BlueprintCallable, Category="Health")
+	float ApplyDamage(float DamageAmount);
+
+	/** Restores health up to the maximum */
+	UFUNCTION(BlueprintCallable, Category="Health")
+	void Heal(float HealAmount);
+
+	/** Handles Unreal damage requests */
+	virtual float TakeDamage(float DamageAmount, const struct FDamageEvent& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
+
 protected:
 
 	/** Allows Blueprint code to react to damage */
 	UFUNCTION(BlueprintImplementableEvent, Category="Damage", meta = (DisplayName = "Damaged"))
 	void BP_Damaged();
+
+	/** Allows Blueprint code to react to health changes */
+	UFUNCTION(BlueprintImplementableEvent, Category="Health", meta=(DisplayName="Health Changed"))
+	void BP_HealthChanged();
+
+	/** Allows Blueprint code to react to death */
+	UFUNCTION(BlueprintImplementableEvent, Category="Health", meta=(DisplayName="Died"))
+	void BP_Died();
+
+	bool bIsDead = false;
 
 public:
 
@@ -206,6 +247,9 @@ protected:
 
 	/** Updates the items counter on the Game Mode */
 	void UpdateItems();
+
+	/** Updates the health display on the Game Mode */
+	void UpdateHealth();
 
 	/** Resets stick the aim autofire flag after the autofire timer has expired */
 	void ResetAutoFire();

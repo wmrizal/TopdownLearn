@@ -17,6 +17,10 @@ class UTwinStickUI : public UUserWidget
 	
 public:
 
+	/** Blueprint handler to update the health display */
+	UFUNCTION(BlueprintImplementableEvent, Category="Health")
+	void UpdateHealth(float CurrentHealth, float MaximumHealth);
+
 	/** Blueprint handler to update the items counter */
 	UFUNCTION(BlueprintImplementableEvent, Category="Score")
 	void UpdateItems(int32 Score);

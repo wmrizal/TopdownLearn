@@ -49,6 +49,16 @@ ATwinStickCharacter::ATwinStickCharacter()
 void ATwinStickCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	Health = FMath::Clamp(Health, 0.0f, MaxHealth);
+	if (Health <= 0.0f)
+	{
+		Health = MaxHealth;
+	}
+
+	bIsDead = false;
+	BP_HealthChanged();
+	UpdateHealth();
 	
 	// update the items count
 	UpdateItems();
@@ -273,6 +283,12 @@ void ATwinStickCharacter::DoAoEAttack()
 
 void ATwinStickCharacter::HandleDamage(float Damage, const FVector& DamageDirection)
 {
+	const float DamageDealt = ApplyDamage(Damage);
+	if (DamageDealt <= 0.0f)
+	{
+		return;
+	}
+
 	// calculate the knockback vector
 	FVector LaunchVector = DamageDirection;
 	LaunchVector.Z = 0.0f;
@@ -282,6 +298,49 @@ void ATwinStickCharacter::HandleDamage(float Damage, const FVector& DamageDirect
 
 	// pass control to BP
 	BP_Damaged();
+}
+
+float ATwinStickCharacter::ApplyDamage(float DamageAmount)
+{
+	if (bIsDead || DamageAmount <= 0.0f)
+	{
+		return 0.0f;
+	}
+
+	const float DamageDealt = FMath::Min(Health, DamageAmount);
+	Health = FMath::Max(0.0f, Health - DamageAmount);
+	BP_HealthChanged();
+	UpdateHealth();
+
+	if (Health <= 0.0f)
+	{
+		bIsDead = true;
+		BP_Died();
+		Destroy();
+	}
+
+	return DamageDealt;
+}
+
+void ATwinStickCharacter::Heal(float HealAmount)
+{
+	if (bIsDead || HealAmount <= 0.0f)
+	{
+		return;
+	}
+
+	const float PreviousHealth = Health;
+	Health = FMath::Clamp(Health + HealAmount, 0.0f, MaxHealth);
+	if (!FMath::IsNearlyEqual(PreviousHealth, Health))
+	{
+		BP_HealthChanged();
+		UpdateHealth();
+	}
+}
+
+float ATwinStickCharacter::TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	return ApplyDamage(DamageAmount);
 }
 
 void ATwinStickCharacter::AddPickup()
@@ -299,6 +358,14 @@ void ATwinStickCharacter::UpdateItems()
 	if (ATwinStickGameMode* GM = Cast<ATwinStickGameMode>(GetWorld()->GetAuthGameMode()))
 	{
 		GM->ItemUsed(Items);
+	}
+}
+
+void ATwinStickCharacter::UpdateHealth()
+{
+	if (ATwinStickGameMode* GM = Cast<ATwinStickGameMode>(GetWorld()->GetAuthGameMode()))
+	{
+		GM->HealthUpdate(Health, MaxHealth);
 	}
 }
 
