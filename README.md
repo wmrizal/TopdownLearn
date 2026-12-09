@@ -31,6 +31,8 @@ An Unreal Engine project with C++ and Blueprint content.
 Click or tap the green goal marker near a corner of the map. The character will walk to it and display the game complete screen on arrival.
 After five seconds on the complete screen, a quit prompt appears; press a key or button, click, tap, or scroll to quit.
 
+The character's current and maximum health appear in the top-right corner. The red damage marker hurts the character for 10 health every two seconds while they remain nearby. Leaving its range stops the damage; returning starts a new two-second countdown. Its damage amount can be changed on the damage point actor.
+
 ## Build from the VS Code terminal
 
 With `$UE_ROOT` set as above, build the Editor target from the project folder:

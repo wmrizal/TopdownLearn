@@ -8,6 +8,7 @@
 #include "GameFramework/PlayerController.h"
 #include "TimerManager.h"
 #include "TopdownLearn.h"
+#include "TopdownLearnHealthDisplay.h"
 #include "TopdownLearnStartScreen.h"
 
 namespace
@@ -66,6 +67,16 @@ void UTopdownLearnGameInstance::ShowStartScreen()
 	{
 		UE_LOG(LogTopdownLearn, Warning, TEXT("Cannot show the start screen: no local player controller."));
 		return;
+	}
+
+	UTopdownLearnHealthDisplay* HealthDisplay = CreateWidget<UTopdownLearnHealthDisplay>(PlayerController);
+	if (!HealthDisplay)
+	{
+		UE_LOG(LogTopdownLearn, Error, TEXT("Failed to create the health display."));
+	}
+	else if (!HealthDisplay->AddToPlayerScreen())
+	{
+		UE_LOG(LogTopdownLearn, Error, TEXT("Failed to add the health display to the player screen."));
 	}
 
 	CompletionInput = NewObject<UInputComponent>(PlayerController, TEXT("CompletionInput"));
