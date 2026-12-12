@@ -53,6 +53,7 @@ void ATopdownLearnDamagePoint::OnAreaBeginOverlap(UPrimitiveComponent* Overlappe
 	GetWorldTimerManager().SetTimer(Timer,
 		FTimerDelegate::CreateUObject(this, &ATopdownLearnDamagePoint::DamageCharacter, TWeakObjectPtr<ATopdownLearnCharacter>(Character)),
 		2.0f, true);
+	DamageCharacter(Character);
 }
 
 void ATopdownLearnDamagePoint::OnAreaEndOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,

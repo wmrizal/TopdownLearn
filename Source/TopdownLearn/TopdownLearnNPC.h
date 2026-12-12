@@ -7,6 +7,7 @@
 #include "TopdownLearnNPC.generated.h"
 
 class USoundBase;
+class UAnimSequence;
 
 /** A non-player character that wanders around the navmesh. */
 UCLASS()
@@ -48,10 +49,18 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	UPROPERTY(EditDefaultsOnly, Category="NPC|Animation")
+	TObjectPtr<UAnimSequence> IdleAnimation;
+
+	UPROPERTY(EditDefaultsOnly, Category="NPC|Animation")
+	TObjectPtr<UAnimSequence> WalkAnimation;
 
 private:
 	void Wander();
 
 	FVector HomeLocation = FVector::ZeroVector;
 	FTimerHandle WanderTimer;
+	bool bWalkingAnimationPlaying = false;
 };

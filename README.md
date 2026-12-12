@@ -25,15 +25,19 @@ An Unreal Engine project with C++ and Blueprint content.
    & "$UE_ROOT\Engine\Binaries\Win64\UnrealEditor.exe" "$PWD\TopdownLearn.uproject"
    ```
 
-   If the editor asks to compile missing modules, allow it. You can also build them from the terminal using the command below.
+   If the editor asks to compile missing modules, allow it. When the editor is running, use Unreal Engine's Live Coding for C++ changes instead of compiling directly from the IDE, which can cause locked DLL errors.
 5. In Unreal Editor, press **Play** to run the project. The configured editor startup map is `TopDown/Lvl_TopDown`.
 
 Click or tap the green goal marker near a corner of the map. The character will walk to it and display the game complete screen on arrival.
 After five seconds on the complete screen, a quit prompt appears; press a key or button, click, tap, or scroll to quit.
 
-The character's current and maximum health appear in the top-right corner. The red damage marker hurts the character for 10 health every two seconds while they remain nearby. Leaving its range stops the damage; returning starts a new two-second countdown. Its damage amount can be changed on the damage point actor.
+The character's current and maximum health appear in the top-right corner. The red damage marker hurts the character for 10 health immediately on entry, then every two seconds while they remain nearby. Leaving its range stops the damage; returning causes immediate damage and starts a new two-second countdown. Its damage amount can be changed on the damage point actor.
+
+The wandering NPC uses C++ to switch between the template mannequin's idle and walk animations. Click it nearby to interact; assign a Hello Sound on the NPC to hear a greeting.
 
 ## Build from the VS Code terminal
+
+Use this for an initial build before opening the editor, or when the Unreal Editor is closed. While the editor is running, use Unreal Engine's Live Coding instead.
 
 With `$UE_ROOT` set as above, build the Editor target from the project folder:
 

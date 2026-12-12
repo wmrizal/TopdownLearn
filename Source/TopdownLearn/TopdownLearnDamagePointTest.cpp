@@ -44,21 +44,23 @@ bool FDamagePointTest::RunTest(const FString& Parameters)
 	};
 
 	Character->SetActorLocation(FVector::ZeroVector);
+	TestEqual(TEXT("Damage immediately on entry"), Character->GetHealth(), InitialHealth - 10.0f);
 	Advance(19);
-	TestEqual(TEXT("No damage before two seconds"), Character->GetHealth(), InitialHealth);
+	TestEqual(TEXT("No additional damage before two seconds"), Character->GetHealth(), InitialHealth - 10.0f);
 	Advance(2);
-	TestEqual(TEXT("Damage after two seconds"), Character->GetHealth(), InitialHealth - 10.0f);
+	TestEqual(TEXT("Damage after two seconds"), Character->GetHealth(), InitialHealth - 20.0f);
 	Advance(20);
-	TestEqual(TEXT("Damage repeats every two seconds"), Character->GetHealth(), InitialHealth - 20.0f);
+	TestEqual(TEXT("Damage repeats every two seconds"), Character->GetHealth(), InitialHealth - 30.0f);
 
 	Character->SetActorLocation(FVector(500.0f, 0.0f, 0.0f));
 	Advance(30);
-	TestEqual(TEXT("Leaving stops damage"), Character->GetHealth(), InitialHealth - 20.0f);
+	TestEqual(TEXT("Leaving stops damage"), Character->GetHealth(), InitialHealth - 30.0f);
 	Character->SetActorLocation(FVector::ZeroVector);
+	TestEqual(TEXT("Damage immediately on return"), Character->GetHealth(), InitialHealth - 40.0f);
 	Advance(19);
-	TestEqual(TEXT("Returning starts a new countdown"), Character->GetHealth(), InitialHealth - 20.0f);
+	TestEqual(TEXT("Returning starts a new countdown"), Character->GetHealth(), InitialHealth - 40.0f);
 	Advance(2);
-	TestEqual(TEXT("Damage resumes after two seconds"), Character->GetHealth(), InitialHealth - 30.0f);
+	TestEqual(TEXT("Damage resumes after two seconds"), Character->GetHealth(), InitialHealth - 50.0f);
 	return true;
 }
 
