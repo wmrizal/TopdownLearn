@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "TopdownLearnCharacter.h"
+#include "TopdownLearnFootstepComponent.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DecalComponent.h"
@@ -13,6 +14,8 @@
 
 ATopdownLearnCharacter::ATopdownLearnCharacter()
 {
+	CreateDefaultSubobject<UTopdownLearnFootstepComponent>(TEXT("Footsteps"));
+
 	// Set size for player capsule
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
 

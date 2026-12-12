@@ -7,7 +7,9 @@
 #include "Components/VerticalBoxSlot.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Sound/SoundBase.h"
 #include "TopdownLearn.h"
 
 #define LOCTEXT_NAMESPACE "TopdownLearnStartScreen"
@@ -164,6 +166,11 @@ FReply UTopdownLearnStartScreen::StartGame()
 	{
 		UE_LOG(LogTopdownLearn, Error, TEXT("Could not resume gameplay from the start screen."));
 		return FReply::Handled();
+	}
+
+	if (ExitSound)
+	{
+		UGameplayStatics::PlaySound2D(this, ExitSound);
 	}
 
 	RemoveFromParent();

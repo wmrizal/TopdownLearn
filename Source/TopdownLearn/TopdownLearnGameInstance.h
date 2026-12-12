@@ -8,6 +8,7 @@
 struct FActorsInitializedParams;
 class APlayerController;
 class UInputComponent;
+class USoundBase;
 
 UCLASS()
 class UTopdownLearnGameInstance : public UGameInstance
@@ -25,6 +26,10 @@ private:
 	void SelectCompletionPointMouse();
 	void SelectCompletionPointTouch(ETouchIndex::Type FingerIndex, FVector Location);
 	void CheckCompletionPoint();
+
+	/** Sound played when the C++ start screen is dismissed. Set in DefaultGame.ini. */
+	UPROPERTY(Config, EditAnywhere, Category="Start Screen|Audio")
+	TSoftObjectPtr<USoundBase> StartScreenExitSound;
 
 	bool bStartScreenShown = false;
 	UPROPERTY(Transient)

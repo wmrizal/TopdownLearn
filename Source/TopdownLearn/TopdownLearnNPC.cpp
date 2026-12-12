@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "TopdownLearnNPC.h"
+#include "TopdownLearnFootstepComponent.h"
 #include "AIController.h"
 #include "NavigationSystem.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -16,6 +17,8 @@
 
 ATopdownLearnNPC::ATopdownLearnNPC()
 {
+	CreateDefaultSubobject<UTopdownLearnFootstepComponent>(TEXT("Footsteps"));
+
 	PrimaryActorTick.bCanEverTick = true;
 
 	static ConstructorHelpers::FObjectFinder<UAnimSequence> IdleAsset(TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle.MM_Idle"));

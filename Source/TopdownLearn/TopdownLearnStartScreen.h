@@ -4,6 +4,8 @@
 #include "Blueprint/UserWidget.h"
 #include "TopdownLearnStartScreen.generated.h"
 
+class USoundBase;
+
 UCLASS()
 class UTopdownLearnStartScreen : public UUserWidget
 {
@@ -12,6 +14,10 @@ class UTopdownLearnStartScreen : public UUserWidget
 public:
 	void Show();
 	void ShowGameComplete();
+
+	/** Sound played when the start screen is dismissed. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Start Screen|Audio")
+	TObjectPtr<USoundBase> ExitSound;
 
 protected:
 	virtual void NativeOnInitialized() override;

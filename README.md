@@ -30,10 +30,13 @@ An Unreal Engine project with C++ and Blueprint content.
 
 Click or tap the green goal marker near a corner of the map. The character will walk to it and display the game complete screen on arrival.
 After five seconds on the complete screen, a quit prompt appears; press a key or button, click, tap, or scroll to quit.
+To play a sound when the C++ start screen is dismissed, import a WAV or OGG file under `Content/Sounds`. Set `StartScreenExitSound` under `[ /Script/TopdownLearn.TopdownLearnGameInstance ]` in `Config/DefaultGame.ini` to the asset's package path, for example `/Game/Sounds/StartScreenExit.StartScreenExit`. This does not require a Blueprint.
 
 The character's current and maximum health appear in the top-right corner. The red damage marker hurts the character for 10 health immediately on entry, then every two seconds while they remain nearby. Leaving its range stops the damage; returning causes immediate damage and starts a new two-second countdown. Its damage amount can be changed on the damage point actor.
 
 The wandering NPC uses C++ to switch between the template mannequin's idle and walk animations. Click it nearby to interact; assign a Hello Sound on the NPC to hear a greeting.
+
+The player and NPC play randomized footsteps from the six `Content/Sounds/step` assets while moving on the ground. The C++ footstep component traces below each animated foot and plays a sound when a lifted foot returns near the surface.
 
 ## Build from the VS Code terminal
 

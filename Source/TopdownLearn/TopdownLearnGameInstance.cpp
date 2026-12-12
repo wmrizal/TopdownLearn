@@ -10,6 +10,7 @@
 #include "TopdownLearn.h"
 #include "TopdownLearnHealthDisplay.h"
 #include "TopdownLearnStartScreen.h"
+#include "Sound/SoundBase.h"
 
 namespace
 {
@@ -100,6 +101,16 @@ void UTopdownLearnGameInstance::ShowStartScreen()
 	{
 		UE_LOG(LogTopdownLearn, Error, TEXT("Failed to create the start screen."));
 		return;
+	}
+
+	if (!StartScreenExitSound.IsNull())
+	{
+		StartScreen->ExitSound = StartScreenExitSound.LoadSynchronous();
+		if (!StartScreen->ExitSound)
+		{
+			UE_LOG(LogTopdownLearn, Warning, TEXT("Could not load start screen exit sound '%s'."),
+				*StartScreenExitSound.ToString());
+		}
 	}
 
 	bStartScreenShown = true;
