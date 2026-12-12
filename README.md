@@ -43,6 +43,8 @@ With `$UE_ROOT` set as above, build the Editor target from the project folder:
 
 If you change C++ files and the generated Visual Studio project files are missing or stale, regenerate them from the `.uproject` file using Unreal's **Generate Visual Studio project files** option, then reopen the folder in VS Code.
 
+Fab is disabled for this project because its installed plugin binaries may not match the engine build. To use Fab, install a compatible plugin and engine build, then re-enable it in the project settings.
+
 ## Project layout
 
 - `TopdownLearn.uproject` — Unreal project settings and engine association.

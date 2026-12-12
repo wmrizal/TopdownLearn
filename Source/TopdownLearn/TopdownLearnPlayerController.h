@@ -58,6 +58,9 @@ protected:
 	/** Saved location of the character movement destination */
 	FVector CachedDestination;
 
+	/** Actor under the cursor/finger when the destination was last cached */
+	TWeakObjectPtr<AActor> CachedHitActor;
+
 	/** Time that the click input has been pressed */
 	float FollowTime = 0.0f;
 

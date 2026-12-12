@@ -6,6 +6,7 @@
 #include "NiagaraSystem.h"
 #include "NiagaraFunctionLibrary.h"
 #include "TopdownLearnCharacter.h"
+#include "TopdownLearnNPC.h"
 #include "Engine/World.h"
 #include "EnhancedInputComponent.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -95,6 +96,14 @@ void ATopdownLearnPlayerController::OnSetDestinationReleased()
 	// If it was a short press
 	if (FollowTime <= ShortPressThreshold)
 	{
+		// Clicking an NPC interacts with it instead of moving
+		if (ATopdownLearnNPC* NPC = Cast<ATopdownLearnNPC>(CachedHitActor.Get()))
+		{
+			NPC->Interact(GetPawn());
+			FollowTime = 0.f;
+			return;
+		}
+
 		// We move there and spawn some particles
 		UAIBlueprintHelperLibrary::SimpleMoveToLocation(this, CachedDestination);
 		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, FXCursor, CachedDestination, FRotator::ZeroRotator, FVector(1.f, 1.f, 1.f), true, true, ENCPoolMethod::None, true);
@@ -134,5 +143,6 @@ void ATopdownLearnPlayerController::UpdateCachedDestination()
 	if (bHitSuccessful)
 	{
 		CachedDestination = Hit.Location;
+		CachedHitActor = Hit.GetActor();
 	}
 }
