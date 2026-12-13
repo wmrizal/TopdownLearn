@@ -174,8 +174,8 @@ FReply UTopdownLearnStartScreen::StartGame()
 	}
 
 	RemoveFromParent();
-	FInputModeGameOnly InputMode;
-	InputMode.SetConsumeCaptureMouseDown(false);
+	FInputModeGameAndUI InputMode;
+	InputMode.SetHideCursorDuringCapture(false);
 	PlayerController->SetInputMode(InputMode);
 	return FReply::Handled();
 }

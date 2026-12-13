@@ -22,6 +22,7 @@ Build/
 # Compiled / debug artifacts
 *.pdb
 *.obj
+!Content/TopDown/Grass/Source/SM_PlainsGrassClump.obj
 *.ilk
 *.exp
 *.lib

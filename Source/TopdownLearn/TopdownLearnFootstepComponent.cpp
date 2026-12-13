@@ -8,11 +8,19 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
+#include "Sound/SoundAttenuation.h"
 #include "TopdownLearn.h"
 #include "UObject/ConstructorHelpers.h"
 
 UTopdownLearnFootstepComponent::UTopdownLearnFootstepComponent()
 {
+	FootstepAttenuation = CreateDefaultSubobject<USoundAttenuation>(TEXT("FootstepAttenuation"));
+	FootstepAttenuation->Attenuation.bSpatialize = true;
+	FootstepAttenuation->Attenuation.StereoSpread = 100.0f;
+	FootstepAttenuation->Attenuation.AttenuationShape = EAttenuationShape::Sphere;
+	FootstepAttenuation->Attenuation.AttenuationShapeExtents = FVector(300.0f, 300.0f, 300.0f);
+	FootstepAttenuation->Attenuation.FalloffDistance = 2400.0f;
+
 	for (int32 Index = 1; Index <= 6; ++Index)
 	{
 		const FString Path = FString::Printf(TEXT("/Game/Sounds/step%d.step%d"), Index, Index);
@@ -65,5 +73,13 @@ void UTopdownLearnFootstepComponent::HandleFootstep(USkeletalMeshComponent* Mesh
 		SoundIndex = (SoundIndex + FMath::RandRange(1, FootstepSounds.Num() - 1)) % FootstepSounds.Num();
 	}
 	PreviousSoundIndex = SoundIndex;
-	UGameplayStatics::PlaySoundAtLocation(this, FootstepSounds[SoundIndex], Mesh->GetSocketLocation(FootBone));
+	UGameplayStatics::PlaySoundAtLocation(
+		this,
+		FootstepSounds[SoundIndex],
+		Mesh->GetSocketLocation(FootBone),
+		FRotator::ZeroRotator,
+		1.0f,
+		1.0f,
+		0.0f,
+		FootstepAttenuation);
 }

@@ -8,6 +8,7 @@
 
 class USoundBase;
 class USkeletalMeshComponent;
+class USoundAttenuation;
 
 UCLASS(ClassGroup=(Audio))
 class UTopdownLearnFootstepComponent : public UActorComponent
@@ -24,6 +25,10 @@ public:
 private:
 	UPROPERTY(EditDefaultsOnly, Category="Footsteps")
 	TArray<TObjectPtr<USoundBase>> FootstepSounds;
+
+	/** Stereo spatial attenuation used to pan footsteps and fade them with listener distance. */
+	UPROPERTY(EditDefaultsOnly, Category="Footsteps|Audio")
+	TObjectPtr<USoundAttenuation> FootstepAttenuation;
 
 	int32 PreviousSoundIndex = INDEX_NONE;
 	double LastFootstepTime = -1.0;

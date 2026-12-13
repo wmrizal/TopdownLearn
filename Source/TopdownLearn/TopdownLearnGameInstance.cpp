@@ -9,6 +9,9 @@
 #include "TimerManager.h"
 #include "TopdownLearn.h"
 #include "TopdownLearnHealthDisplay.h"
+#include "TopdownLearnHarvestDisplay.h"
+#include "TopdownLearnInventory.h"
+#include "TopdownLearnInventoryDisplay.h"
 #include "TopdownLearnStartScreen.h"
 #include "Sound/SoundBase.h"
 
@@ -40,6 +43,7 @@ namespace
 void UTopdownLearnGameInstance::Init()
 {
 	Super::Init();
+	Inventory = UTopdownLearnInventory::LoadOrCreate(TEXT("PlayerInventory"));
 	FWorldDelegates::OnWorldInitializedActors.AddUObject(this, &UTopdownLearnGameInstance::OnWorldInitialized);
 }
 
@@ -93,10 +97,31 @@ void UTopdownLearnGameInstance::ShowStartScreen()
 	CompletionInput->RegisterComponent();
 	CompletionInput->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &UTopdownLearnGameInstance::SelectCompletionPointMouse).bConsumeInput = false;
 	CompletionInput->BindTouch(IE_Pressed, this, &UTopdownLearnGameInstance::SelectCompletionPointTouch).bConsumeInput = false;
+	UTopdownLearnHarvestDisplay* HarvestDisplay = CreateWidget<UTopdownLearnHarvestDisplay>(PlayerController);
+	if (!HarvestDisplay || !HarvestDisplay->AddToPlayerScreen())
+	{
+		UE_LOG(LogTopdownLearn, Error, TEXT("Failed to create the mushroom harvest display."));
+	}
+	else
+	{
+		CompletionInput->BindKey(EKeys::E, IE_Pressed, HarvestDisplay, &UTopdownLearnHarvestDisplay::Harvest);
+	}
+	UTopdownLearnInventoryDisplay* InventoryDisplay = CreateWidget<UTopdownLearnInventoryDisplay>(PlayerController);
+	if (!InventoryDisplay || !InventoryDisplay->AddToPlayerScreen())
+	{
+		UE_LOG(LogTopdownLearn, Error, TEXT("Failed to create the inventory display."));
+	}
+	else
+	{
+		CompletionInput->BindKey(EKeys::I, IE_Pressed, InventoryDisplay, &UTopdownLearnInventoryDisplay::Toggle);
+	}
 	PlayerController->PushInputComponent(CompletionInput);
 
 	if (bStartScreenShown)
 	{
+		FInputModeGameAndUI InputMode;
+		InputMode.SetHideCursorDuringCapture(false);
+		PlayerController->SetInputMode(InputMode);
 		return;
 	}
 

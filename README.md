@@ -38,6 +38,8 @@ The wandering NPC uses C++ to switch between the template mannequin's idle and w
 
 The player and NPC play randomized footsteps from the six `Content/Sounds/step` assets while moving on the ground. Animation notifies call the C++ footstep component at footfalls without footstep ground traces.
 
+The grass plain grows up to three mushrooms. Each appears after 5–20 seconds and regrows after harvesting. Stand nearby and press E or click **Harvest mushroom**. Press I to open or close the inventory and see the saved mushroom count, weight, and space used. Inventory holds up to 20 kg and 1 m³ (1,000 L); each mushroom weighs 100 g and occupies 50 mL. A mushroom remains available if either limit is reached or the inventory cannot be saved.
+
 ## Build from the VS Code terminal
 
 Use this for an initial build before opening the editor, or when the Unreal Editor is closed. While the editor is running, use Unreal Engine's Live Coding instead.
