@@ -4,10 +4,11 @@
 
 #include "TopdownLearnCharacter.h"
 #include "TopdownLearnFootstepComponent.h"
+#include "TopdownLearnFootstepNotify.h"
 #include "TopdownLearnNPC.h"
-#include "Animation/AnimSingleNodeInstance.h"
 #include "Animation/AnimSequence.h"
-#include "Components/BoxComponent.h"
+#include "Animation/AnimSingleNodeInstance.h"
+#include "Animation/BlendSpace.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
@@ -21,17 +22,45 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFootstepCadenceTest, "TopdownLearn.Footsteps.C
 
 bool FFootstepCadenceTest::RunTest(const FString& Parameters)
 {
-	UTopdownLearnFootstepComponent* Footsteps = NewObject<UTopdownLearnFootstepComponent>();
-	TestEqual(TEXT("All six sounds are available"), Footsteps->FootstepSounds.Num(), 6);
+	UTopdownLearnFootstepComponent* Defaults = GetMutableDefault<UTopdownLearnFootstepComponent>();
+	TestEqual(TEXT("All six sounds are available"), Defaults->FootstepSounds.Num(), 6);
+	TestFalse(TEXT("Footsteps do not tick each frame"), Defaults->PrimaryComponentTick.bCanEverTick);
 	TestNotNull(TEXT("Player has footsteps"), GetDefault<ATopdownLearnCharacter>()->FindComponentByClass<UTopdownLearnFootstepComponent>());
 	TestNotNull(TEXT("NPC has footsteps"), GetDefault<ATopdownLearnNPC>()->FindComponentByClass<UTopdownLearnFootstepComponent>());
 
-	bool bLifted = false;
-	TestFalse(TEXT("A foot already on the ground is silent"), Footsteps->UpdateFootContact(8.0f, bLifted));
-	TestFalse(TEXT("Lifting a foot is silent"), Footsteps->UpdateFootContact(20.0f, bLifted));
-	TestFalse(TEXT("The foot remains lifted above the contact threshold"), Footsteps->UpdateFootContact(15.0f, bLifted));
-	TestTrue(TEXT("A lifted foot triggers on contact"), Footsteps->UpdateFootContact(12.0f, bLifted));
-	TestFalse(TEXT("A planted foot does not repeatedly trigger"), Footsteps->UpdateFootContact(8.0f, bLifted));
+	UBlendSpace* Blend = LoadObject<UBlendSpace>(nullptr,
+		TEXT("/Game/Characters/Mannequins/Anims/Unarmed/BS_Idle_Walk_Run.BS_Idle_Walk_Run"));
+	if (!TestNotNull(TEXT("Player blend space loaded"), Blend))
+	{
+		return false;
+	}
+	TestEqual(TEXT("Only the highest-weighted animation fires notifies"), Blend->NotifyTriggerMode.GetValue(), ENotifyTriggerMode::HighestWeightedAnimation);
+	TSet<UAnimSequence*> CheckedAnimations;
+	for (const FBlendSample& Sample : Blend->GetBlendSamples())
+	{
+		UAnimSequence* Animation = Sample.Animation;
+		if (!Animation || CheckedAnimations.Contains(Animation) || Animation->GetName().Contains(TEXT("Idle")))
+		{
+			continue;
+		}
+		CheckedAnimations.Add(Animation);
+		TArray<FName> Feet;
+		for (const FAnimNotifyEvent& Event : Animation->Notifies)
+		{
+			if (const UTopdownLearnFootstepNotify* Notify = Cast<UTopdownLearnFootstepNotify>(Event.Notify))
+			{
+				Feet.Add(Notify->FootBone);
+			}
+		}
+		TestTrue(FString::Printf(TEXT("%s has footfall notifies"), *Animation->GetName()), Feet.Num() >= 4);
+		for (int32 Index = 0; Index < Feet.Num(); ++Index)
+		{
+			TestTrue(FString::Printf(TEXT("%s alternates valid feet"), *Animation->GetName()),
+				(Feet[Index] == TEXT("foot_l") || Feet[Index] == TEXT("foot_r"))
+				&& Feet[Index] != Feet[(Index + 1) % Feet.Num()]);
+		}
+	}
+	TestEqual(TEXT("All 16 walk and jog sequences have been checked"), CheckedAnimations.Num(), 16);
 
 	FTestWorldWrapper TestWorld;
 	if (!TestWorld.CreateTestWorld(EWorldType::Game) || !TestWorld.BeginPlayInTestWorld())
@@ -39,7 +68,6 @@ bool FFootstepCadenceTest::RunTest(const FString& Parameters)
 		TestWorld.ForwardErrorMessages(this);
 		return false;
 	}
-
 	USkeletalMesh* Mannequin = LoadObject<USkeletalMesh>(nullptr,
 		TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
 	ATopdownLearnNPC* NPC = TestWorld.GetTestWorld()->SpawnActorDeferred<ATopdownLearnNPC>(
@@ -50,6 +78,12 @@ bool FFootstepCadenceTest::RunTest(const FString& Parameters)
 	}
 	NPC->GetMesh()->SetSkeletalMesh(Mannequin);
 	UGameplayStatics::FinishSpawningActor(NPC, FTransform::Identity);
+	UTopdownLearnFootstepComponent* Footsteps = NPC->FindComponentByClass<UTopdownLearnFootstepComponent>();
+	if (!TestNotNull(TEXT("NPC footstep component"), Footsteps))
+	{
+		return false;
+	}
+	NPC->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 	NPC->GetCharacterMovement()->Velocity = FVector(200.0f, 0.0f, 0.0f);
 	NPC->TickActor(0.1f, LEVELTICK_All, NPC->PrimaryActorTick);
 	UAnimSingleNodeInstance* Animation = NPC->GetMesh()->GetSingleNodeInstance();
@@ -57,83 +91,44 @@ bool FFootstepCadenceTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
+	Animation->SetPosition(0.0f, false);
+	Animation->SetPosition(0.11f, true);
+	TestTrue(TEXT("Walk animation footfall plays a sound"), Footsteps->PreviousSoundIndex != INDEX_NONE);
+	const int32 FirstSound = Footsteps->PreviousSoundIndex;
+	Animation->SetPosition(0.0f, false);
+	Animation->SetPosition(0.11f, true);
+	TestEqual(TEXT("Closely spaced duplicate notifies are suppressed"), Footsteps->PreviousSoundIndex, FirstSound);
 
-	UTopdownLearnFootstepComponent* NPCFootsteps = NPC->FindComponentByClass<UTopdownLearnFootstepComponent>();
-	if (!TestNotNull(TEXT("NPC footstep component"), NPCFootsteps))
-	{
-		return false;
-	}
-	FVector ContactLocation;
-	bLifted = true;
-	TestFalse(TEXT("No contact without a surface"), NPCFootsteps->CheckFoot(NPC->GetMesh(), TEXT("foot_l"), bLifted, ContactLocation));
-	TestFalse(TEXT("Losing the surface resets the foot"), bLifted);
+	Footsteps->LastFootstepTime = -1.0;
+	NPC->GetCharacterMovement()->Velocity = FVector::ZeroVector;
+	Animation->SetPosition(0.0f, false);
+	Animation->SetPosition(0.11f, true);
+	TestEqual(TEXT("Stationary characters are silent"), Footsteps->LastFootstepTime, -1.0);
+	NPC->GetCharacterMovement()->Velocity = FVector(200.0f, 0.0f, 0.0f);
+	NPC->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+	Animation->SetPosition(0.0f, false);
+	Animation->SetPosition(0.11f, true);
+	TestEqual(TEXT("Airborne characters are silent"), Footsteps->LastFootstepTime, -1.0);
 
-	AActor* Floor = TestWorld.GetTestWorld()->SpawnActor<AActor>();
-	UBoxComponent* Ground = NewObject<UBoxComponent>(Floor);
-	Floor->SetRootComponent(Ground);
-	Ground->InitBoxExtent(FVector(1000.0f, 1000.0f, 10.0f));
-	Ground->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-	Ground->SetCollisionResponseToAllChannels(ECR_Block);
-	Ground->SetWorldLocation(FVector(0.0f, 0.0f, -10.0f));
-	Ground->RegisterComponent();
-
-	bool bLeftLifted = false;
-	bool bRightLifted = false;
-	TArray<float> Contacts;
-	for (int32 Frame = 0; Frame < 45; ++Frame)
-	{
-		const float Time = Frame / 30.0f;
-		Animation->SetPosition(Time, false);
-		NPC->GetMesh()->TickAnimation(0.0f, false);
-		NPC->GetMesh()->RefreshBoneTransforms();
-		for (const TPair<FName, bool*>& Foot : { TPair<FName, bool*>(TEXT("foot_l"), &bLeftLifted), TPair<FName, bool*>(TEXT("foot_r"), &bRightLifted) })
-		{
-			if (NPCFootsteps->CheckFoot(NPC->GetMesh(), Foot.Key, *Foot.Value, ContactLocation))
-			{
-				TestTrue(TEXT("Contact is on the surface"), FMath::IsNearlyZero(ContactLocation.Z, 0.1f));
-				Contacts.Add(Time);
-			}
-		}
-	}
-	TestEqual(TEXT("Four foot contacts in the NPC walk cycle"), Contacts.Num(), 4);
-	if (Contacts.Num() == 4)
-	{
-		TestTrue(TEXT("First contact matches the right foot landing"), Contacts[0] >= 0.03f && Contacts[0] <= 0.1f);
-		TestTrue(TEXT("Second contact matches the left foot landing"), Contacts[1] >= 0.4f && Contacts[1] <= 0.5f);
-		TestTrue(TEXT("Third contact matches the right foot landing"), Contacts[2] >= 0.78f && Contacts[2] <= 0.87f);
-		TestTrue(TEXT("Fourth contact matches the left foot landing"), Contacts[3] >= 1.15f && Contacts[3] <= 1.25f);
-	}
-
-	UAnimSequence* Jog = LoadObject<UAnimSequence>(nullptr,
-		TEXT("/Game/Characters/Mannequins/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd.MF_Unarmed_Jog_Fwd"));
-	if (!TestNotNull(TEXT("Player jog animation loaded"), Jog))
-	{
-		return false;
-	}
-	NPC->GetMesh()->PlayAnimation(Jog, true);
+	NPC->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	NPC->GetMesh()->PlayAnimation(Blend, true);
 	Animation = NPC->GetMesh()->GetSingleNodeInstance();
-	bLeftLifted = false;
-	bRightLifted = false;
-	Contacts.Reset();
-	for (int32 Frame = 0; Frame < 53; ++Frame)
+	Animation->SetBlendSpacePosition(FVector(0.0f, 450.0f, 0.0f));
+	int32 BlendedFootsteps = 0;
+	for (int32 Frame = 0; Frame < 90; ++Frame)
 	{
-		const float Time = Frame / 30.0f;
-		Animation->SetPosition(Time, false);
-		NPC->GetMesh()->TickAnimation(0.0f, false);
+		Footsteps->PreviousSoundIndex = INDEX_NONE;
+		Footsteps->LastFootstepTime = -1.0;
+		NPC->GetMesh()->TickAnimation(1.0f / 30.0f, false);
 		NPC->GetMesh()->RefreshBoneTransforms();
-		for (const TPair<FName, bool*>& Foot : { TPair<FName, bool*>(TEXT("foot_l"), &bLeftLifted), TPair<FName, bool*>(TEXT("foot_r"), &bRightLifted) })
+		Animation->DispatchQueuedAnimEvents();
+		if (Footsteps->PreviousSoundIndex != INDEX_NONE)
 		{
-			if (NPCFootsteps->CheckFoot(NPC->GetMesh(), Foot.Key, *Foot.Value, ContactLocation))
-			{
-				Contacts.Add(Time);
-			}
+			++BlendedFootsteps;
 		}
 	}
-	TestTrue(TEXT("Player jog sample produces alternating foot contacts"), Contacts.Num() >= 5 && Contacts.Num() <= 6);
-	if (!Contacts.IsEmpty())
-	{
-		TestTrue(TEXT("Jog contact matches the right foot landing"), Contacts[0] >= 0.2f && Contacts[0] <= 0.3f);
-	}
+	TestTrue(TEXT("Walk/jog blend dispatches a plausible number of footsteps"),
+		BlendedFootsteps >= 3 && BlendedFootsteps <= 12);
 	return true;
 }
 

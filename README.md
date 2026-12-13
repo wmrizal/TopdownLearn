@@ -36,7 +36,7 @@ The character's current and maximum health appear in the top-right corner. The r
 
 The wandering NPC uses C++ to switch between the template mannequin's idle and walk animations. Click it nearby to interact; assign a Hello Sound on the NPC to hear a greeting.
 
-The player and NPC play randomized footsteps from the six `Content/Sounds/step` assets while moving on the ground. The C++ footstep component traces below each animated foot and plays a sound when a lifted foot returns near the surface.
+The player and NPC play randomized footsteps from the six `Content/Sounds/step` assets while moving on the ground. Animation notifies call the C++ footstep component at footfalls without footstep ground traces.
 
 ## Build from the VS Code terminal
 

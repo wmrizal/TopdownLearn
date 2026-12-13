@@ -19,17 +19,21 @@ namespace
 
 	void ConfigureCompletionPoint(AActor* Point)
 	{
-		UPrimitiveComponent* Component = Cast<UPrimitiveComponent>(Point->GetRootComponent());
-		if (!Component)
+		TArray<UPrimitiveComponent*> Components;
+		Point->GetComponents<UPrimitiveComponent>(Components);
+		if (Components.IsEmpty())
 		{
-			UE_LOG(LogTopdownLearn, Error, TEXT("Completion point '%s' has no primitive root component."), *Point->GetName());
+			UE_LOG(LogTopdownLearn, Error, TEXT("Completion point '%s' has no primitive components."), *Point->GetName());
 			return;
 		}
 
-		Component->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		Component->SetCollisionResponseToAllChannels(ECR_Ignore);
-		Component->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
-		Component->SetCanEverAffectNavigation(false);
+		for (UPrimitiveComponent* Component : Components)
+		{
+			Component->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+			Component->SetCollisionResponseToAllChannels(ECR_Ignore);
+			Component->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+			Component->SetCanEverAffectNavigation(false);
+		}
 	}
 }
 
